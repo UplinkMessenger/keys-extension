@@ -2,7 +2,7 @@
 // keeps the ready ones synced to the account so every device signs in. The popup drives sign-in and manual captures;
 // this also re-syncs on its own a few seconds after a service's cookies change, so a fresh sign-in in the browser
 // reaches the other devices without another click.
-import { GhostAccount, NeedsCode, type CaptureEntry } from './ghost/account.ts';
+import { BlobOlder, BlobUnreadable, GhostAccount, NeedsCode, type CaptureEntry } from './ghost/account.ts';
 import { capture } from './ghost/cookies.ts';
 import { hex, randomIdentity, unhex } from './ghost/crypto.ts';
 import { dropAll, dropOld, dropTokens, fingerprint, forgetSynced, keepToken, rememberSynced, resume, stop, stopped, syncedPrints } from './ghost/held.ts';
@@ -265,7 +265,13 @@ chrome.runtime.onMessage.addListener((msg: { type: string; [k: string]: unknown 
         const acct = await current();
         const id = msg.serviceId as string;
         if (acct && serviceById(id)) {
-          await acct.forget(id).catch(() => undefined);
+          try {
+            await acct.forget(id);
+          } catch (e) {
+            // The blob could not be read: nothing was removed from it, and saying "stopped" would not be true.
+            if (e instanceof BlobUnreadable || e instanceof BlobOlder) return { ...(await status()), error: e.message };
+            // Offline: stopped here all the same; the entry goes at the next Stop that reaches the relay.
+          }
           // Stopped for good, not until its cookies next change: no print to compare, its token let go of, and marked
           // so the automatic sync passes it by until a press of Sync.
           await forgetSynced(id);

@@ -21,6 +21,8 @@ export function hostOf(url: string): string {
 /** What is signed for the hub's number `nonceHex`: v2, bound to `v2Host`, where the hub offers it; else v1. */
 export function helloBytes(nonceHex: string, v2Host: string | null): Uint8Array {
   const nonce = unhex(nonceHex);
+  // The hub's number is 32 bytes (hub.dart). Anything else is not a sign-in to be signed for.
+  if (nonce.length !== 32) throw new Error('not a hub number');
   if (v2Host == null) return new Uint8Array([...utf8(GREETING), ...nonce]);
   const host = utf8(v2Host).slice(0, 255);
   return new Uint8Array([...utf8(GREETING_V2), host.length, ...host, ...nonce]);

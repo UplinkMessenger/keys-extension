@@ -13,7 +13,8 @@
 
 export interface Session {
   v: 1;
-  /** The hub this session is with; a session from another build's hub is not reused. */
+  /** The hub this session is with: always this build's own. One kept by a build that named another hub is moved
+   *  over as it is loaded ([Keeper.load]); the identity is the account's at every relay. */
   hub: string;
   address: string;
   username: string;
@@ -24,6 +25,8 @@ export interface Session {
   stay: boolean;
 }
 
+import { HUB_URL } from './relay.ts';
+
 const KEY = 'ghost-session';
 
 function area(stay: boolean): chrome.storage.StorageArea {
@@ -31,10 +34,15 @@ function area(stay: boolean): chrome.storage.StorageArea {
 }
 
 export const Keeper = {
-  async load(): Promise<Session | null> {
+  async load(hub: string = HUB_URL): Promise<Session | null> {
     for (const stay of [true, false]) {
       const got = (await area(stay).get(KEY))[KEY] as Session | undefined;
-      if (got && got.v === 1) return got;
+      if (!got || got.v !== 1) continue;
+      if (got.hub === hub) return got;
+      // Kept by a build that dialled another hub (an update moved it): from now on this build's, and kept so.
+      const moved = { ...got, hub };
+      await area(stay).set({ [KEY]: moved });
+      return moved;
     }
     return null;
   },

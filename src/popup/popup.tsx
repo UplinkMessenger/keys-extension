@@ -160,9 +160,12 @@ function SignedIn({ status, busy, act }: { status: Status; busy: boolean; act: A
   const g = status.google;
   return (
     <Stack gap={4}>
-      <Text tone="muted" size="sm">
-        Signed in as <b>{status.username ? `@${status.username}` : (status.address ?? 'your account')}</b>
-      </Text>
+      {/* Always in sight: whose devices this browser's sign-ins go to. Someone who finds another account here
+          should see it at once (audit 2026-12-11, L6). */}
+      <Callout tone="info">
+        This browser&apos;s sign-ins are synced to the Uplink account <b>{status.username ? `@${status.username}` : (status.address ?? 'signed in here')}</b>
+        {status.username && status.address ? ` (${status.address.slice(0, 6)}…${status.address.slice(-4)})` : ''}. Not you? Sign out.
+      </Callout>
       <Card elevation={1}>
         <List divided>
           {status.services.map((svc) => (

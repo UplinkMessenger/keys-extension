@@ -16,6 +16,11 @@ export interface Service {
   domains: string[];
   /** The cookies that must be present for a sign-in; the capture is "ready" once they all are. */
   needed: string[];
+  /**
+   * The cookies besides [needed] that the app's helper takes (account_helper.dart's `optional`). Where given, only
+   * the needed and these are synced; where not, the app gives the helper the whole site's, so they all are.
+   */
+  optional?: string[];
   /** Where the person signs in, opened from the popup. */
   signInUrl: string;
   /**
@@ -33,6 +38,7 @@ export const SERVICES: Service[] = [
     name: 'Messenger',
     domains: ['.messenger.com', '.facebook.com'],
     needed: ['xs', 'c_user', 'datr'],
+    optional: ['sb', 'fr', 'wd', 'presence', 'oo', 'dpr'],
     signInUrl: 'https://www.messenger.com/',
   },
   {
@@ -40,6 +46,7 @@ export const SERVICES: Service[] = [
     name: 'Instagram',
     domains: ['.instagram.com'],
     needed: ['sessionid', 'csrftoken', 'ds_user_id'],
+    optional: ['mid', 'ig_did', 'rur', 'shbid', 'shbts', 'datr', 'dpr'],
     signInUrl: 'https://www.instagram.com/direct/inbox/',
   },
   // Discord, X and Slack (Matt, 2026-11-21: "Implement the discord one Twitter and slack").

@@ -54,3 +54,8 @@ it('a backup with no words, or too few, is refused, where it gave the seal key o
   await expect(signIn({ v: 1, w: '', i: '11'.repeat(32), u: 'victim' })).rejects.toThrow('That account could not be read.');
   await expect(signIn({ v: 1, w: 'abandon about', i: '11'.repeat(32), u: 'victim' })).rejects.toThrow('That account could not be read.');
 });
+
+it('a backup whose words are another account\'s is refused, as the app refuses it', async () => {
+  const others = 'legal winner thank year wave sausage worth useful legal winner thank yellow';
+  await expect(signIn({ v: 1, w: others, i: '11'.repeat(32), u: 'victim' })).rejects.toThrow('That account could not be read.');
+});
