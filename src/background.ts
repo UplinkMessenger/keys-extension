@@ -6,7 +6,7 @@ import { BlobOlder, BlobUnreadable, GhostAccount, NeedsCode, type CaptureEntry }
 import { capture } from './ghost/cookies.ts';
 import { hex, randomIdentity, unhex } from './ghost/crypto.ts';
 import { dropAll, dropOld, dropTokens, fingerprint, forgetSynced, keepToken, rememberSynced, resume, stop, stopped, syncedPrints } from './ghost/held.ts';
-import { Keeper } from './ghost/keeper.ts';
+import { Keeper, PIN_MIN, PinTooShort } from './ghost/keeper.ts';
 import { GOOGLE, GOOGLE_KEEP, SERVICES, serviceById } from './ghost/services.ts';
 import { hostOfService, ownPage, tokenIn } from './ghost/tokens.ts';
 
@@ -53,7 +53,9 @@ async function status(): Promise<Reply> {
     }),
   );
   const google = { synced: !!synced[GOOGLE.id], syncedAt: synced[GOOGLE.id]?.at ?? null, open: google_ !== null, incognito: await chrome.extension.isAllowedIncognitoAccess() };
-  return { signedIn: !!acct, address: acct?.address ?? null, username: acct?.username ?? null, services, google };
+  // A session kept under a PIN and not yet opened in this run of the browser: the popup asks for the PIN.
+  const locked = acct ? null : await Keeper.locked();
+  return { signedIn: !!acct, address: acct?.address ?? null, username: acct?.username ?? null, services, google, locked };
 }
 
 /** Captures the ready services (or just `only`) and syncs them. Returns the updated status. */
@@ -229,7 +231,18 @@ chrome.runtime.onMessage.addListener((msg: { type: string; [k: string]: unknown 
           return { ...(await status()), error: (e as Error).message, needsCode: true };
         }
       }
+      case 'unlock': {
+        // Argon2id runs here, a few seconds: the PIN's key opens what "Stay signed in" kept.
+        const session = await Keeper.unlock(`${msg.pin ?? ''}`);
+        if (!session) return { ...(await status()), error: 'That PIN isn’t right.' };
+        account = GhostAccount.fromSession(session);
+        loaded = true;
+        void autoSync();
+        return status();
+      }
       case 'signInPassword': {
+        // Asked before the password is sent anywhere, so a PIN too short costs nothing.
+        if (msg.stay && `${msg.pin ?? ''}`.length < PIN_MIN) return { error: new PinTooShort().message };
         try {
           const acct = await GhostAccount.signInWithPassword(msg.username as string, msg.password as string, {
             number: msg.number as string | undefined,
@@ -237,7 +250,7 @@ chrome.runtime.onMessage.addListener((msg: { type: string; [k: string]: unknown 
             identity: msg.code ? await signInIdentity() : undefined,
           });
           await chrome.storage.session.remove('signin-identity');
-          await Keeper.save({ ...acct.session, stay: !!msg.stay });
+          await Keeper.save({ ...acct.session, stay: !!msg.stay }, msg.stay ? `${msg.pin}` : undefined);
           account = acct;
           loaded = true;
           return captureAndSync();

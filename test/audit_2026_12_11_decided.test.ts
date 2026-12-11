@@ -77,11 +77,11 @@ afterEach(() => {
 describe('L3: a kept session moves to this build\'s hub', () => {
   it('one kept for another hub is handed back with this one, and kept so', async () => {
     const held = standInChrome();
-    held.local.set('ghost-session', { ...SESSION, hub: 'wss://old-hub.test/hub' });
+    held.session.set('ghost-session', { ...SESSION, hub: 'wss://old-hub.test/hub' });
     const got = await Keeper.load('wss://new-hub.test/hub');
     expect(got?.hub).toBe('wss://new-hub.test/hub');
     expect(got?.identity).toBe(SESSION.identity);
-    expect((held.local.get('ghost-session') as { hub: string }).hub).toBe('wss://new-hub.test/hub');
+    expect((held.session.get('ghost-session') as { hub: string }).hub).toBe('wss://new-hub.test/hub');
     expect((await Keeper.load('wss://new-hub.test/hub'))?.hub).toBe('wss://new-hub.test/hub');
   });
 });
