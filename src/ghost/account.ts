@@ -11,6 +11,7 @@ import {
   curlKeyOf,
   hex,
   identityScalarOf,
+  kdfUsable,
   netOpen,
   netSeal,
   openPasswordBackup,
@@ -24,7 +25,6 @@ import {
   unb64,
   unhex,
   utf8,
-  type Kdf,
 } from './crypto.ts';
 import { Hub, HUB_URL } from './relay.ts';
 import { type Session } from './keeper.ts';
@@ -96,10 +96,8 @@ export class GhostAccount {
       const found = await hub.ask('acct-find', { name });
       if (found.none === true) throw new Error('No account has that username.');
       if (found.phone === true && !opts.code) throw new NeedsCode();
-      const kdf = found.kdf as Kdf | undefined;
-      if (!kdf || typeof kdf.m !== 'number' || typeof kdf.t !== 'number' || typeof kdf.p !== 'number' || typeof kdf.s !== 'string') {
-        throw new Error('That account could not be read.');
-      }
+      const kdf = found.kdf;
+      if (!kdfUsable(kdf)) throw new Error('That account could not be read.');
       const pwKey = passwordKey(password, unb64(kdf.s), kdf.m, kdf.t, kdf.p);
       const got = await hub.ask('acct-get', { name, number: opts.number, code: opts.code, auth: hex(passwordAuth(pwKey)) });
       if (got.phone === true) throw new NeedsCode();
@@ -107,6 +105,9 @@ export class GhostAccount {
       const address = checksummed(got.a);
       const backup = await openPasswordBackup(got.blob, pwKey, address);
       if (!backup) throw new Error('That password isn’t right.');
+      // The seal key for the cookies is made from the words: a backup without them would give the key of the empty
+      // phrase, which anyone can make.
+      if (backup.words.filter((w) => w.length > 0).length < 12) throw new Error('That account could not be read.');
       const seed = await seedOf(backup.words);
       return new GhostAccount(address, backup.username || name, backup.identity, hex(curlKeyOf(seed)), hubUrl);
     } finally {

@@ -91,7 +91,12 @@ export class Hub {
     }
     if (!this.ready) {
       if (typeof m.hello === 'string') {
-        this.sayHello(m.hello, m.v2 === true);
+        try {
+          this.sayHello(m.hello, m.v2 === true);
+        } catch {
+          this.fail(new RelayError('The relay could not be signed in to.'));
+          this.close();
+        }
         return;
       }
       if (m.ok === true) {

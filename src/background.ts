@@ -8,6 +8,7 @@ import { hex, randomIdentity, unhex } from './ghost/crypto.ts';
 import { dropAll, dropOld, dropTokens, fingerprint, forgetSynced, keepToken, rememberSynced, resume, stop, stopped, syncedPrints } from './ghost/held.ts';
 import { Keeper } from './ghost/keeper.ts';
 import { GOOGLE, GOOGLE_KEEP, SERVICES, serviceById } from './ghost/services.ts';
+import { hostOfService, ownPage, tokenIn } from './ghost/tokens.ts';
 
 type Reply = Record<string, unknown>;
 
@@ -135,9 +136,8 @@ for (const s of SERVICES) {
   if (t.from === 'header') {
     chrome.webRequest.onBeforeSendHeaders.addListener(
       (d) => {
-        const value = d.requestHeaders?.find((h) => h.name.toLowerCase() === 'authorization')?.value?.trim();
-        // A user token is one word; "Bearer …" and "Bot …" are an app's, not the person's.
-        if (value && !value.includes(' ') && value.length > 30) void heardToken(s.id, value);
+        const value = tokenIn(s, d);
+        if (value) void heardToken(s.id, value);
         return undefined;
       },
       { urls: t.urls },
@@ -146,9 +146,8 @@ for (const s of SERVICES) {
   } else {
     chrome.webRequest.onBeforeRequest.addListener(
       (d) => {
-        const field = d.requestBody?.formData?.token?.[0];
-        const value = (typeof field === 'string' ? field : undefined) ?? new URL(d.url).searchParams.get('token') ?? undefined;
-        if (value && /^xox[cp]-/.test(value)) void heardToken(s.id, value);
+        const value = tokenIn(s, d);
+        if (value) void heardToken(s.id, value);
         return undefined;
       },
       { urls: t.urls },
@@ -203,7 +202,7 @@ async function googleCapture(): Promise<void> {
 
 chrome.cookies.onChanged.addListener((info) => {
   const g = google_;
-  if (!g || info.cookie.storeId !== g.storeId || !info.cookie.domain.replace(/^\./, '').endsWith('google.com')) return;
+  if (!g || info.cookie.storeId !== g.storeId || !hostOfService(GOOGLE, info.cookie.domain.replace(/^\./, ''))) return;
   clearTimeout(googleTimer);
   googleTimer = setTimeout(() => void googleCapture(), 2500);
 });
@@ -214,7 +213,10 @@ chrome.windows.onRemoved.addListener((id) => {
 
 // --- messages from the popup ----------------------------------------------------------------------------------------
 
-chrome.runtime.onMessage.addListener((msg: { type: string; [k: string]: unknown }, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg: { type: string; [k: string]: unknown }, sender, sendResponse) => {
+  // Only the extension's own pages are answered. Nothing else can reach this listener as the manifest stands (no
+  // content scripts, no externally_connectable); this keeps it so if either is ever added.
+  if (!ownPage(sender, chrome.runtime.id, chrome.runtime.getURL(''))) return false;
   (async (): Promise<Reply> => {
     switch (msg.type) {
       case 'status':
