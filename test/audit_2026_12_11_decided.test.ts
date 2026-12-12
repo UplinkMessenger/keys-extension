@@ -162,8 +162,20 @@ describe('L5: the cookies synced', () => {
   });
 
   it('a service that names no optional cookies still syncs the whole site\'s (its helper is given them all)', async () => {
-    standInChrome({ '.x.com': [c('auth_token', 'a', '.x.com'), c('ct0', 'c', '.x.com'), c('twid', 't', '.x.com')] });
+    standInChrome({ '.x.com': [c('auth_token', 'a', '.x.com'), c('ct0', 'c', '.x.com'), c('other', 'o', '.x.com')] });
+    const whole = { ...SERVICES.find((s) => s.id === 'twitter')!, optional: undefined };
+    expect(await readCookies(whole)).toEqual({ auth_token: 'a', ct0: 'c', other: 'o' });
+  });
+
+  it('Discord, X and Slack: only what each helper names, none of the site\'s other cookies', async () => {
+    standInChrome({
+      '.discord.com': [c('__dcfduid', 'x', '.discord.com'), c('locale', 'en', '.discord.com')],
+      '.x.com': [c('auth_token', 'a', '.x.com'), c('ct0', 'c', '.x.com'), c('twid', 't', '.x.com'), c('guest_id', 'g', '.x.com'), c('_ga', 'tracker', '.x.com')],
+      '.slack.com': [c('d', 'xoxd-1', '.slack.com'), c('d-s', '17', '.slack.com'), c('b', 'bb', '.slack.com'), c('_ga', 'tracker', '.slack.com'), c('OptanonConsent', 'o', '.slack.com')],
+    });
+    expect(await readCookies(SERVICES.find((s) => s.id === 'discord')!)).toEqual({});
     expect(await readCookies(SERVICES.find((s) => s.id === 'twitter')!)).toEqual({ auth_token: 'a', ct0: 'c', twid: 't' });
+    expect(await readCookies(SERVICES.find((s) => s.id === 'slack')!)).toEqual({ d: 'xoxd-1', 'd-s': '17', b: 'bb' });
   });
 });
 

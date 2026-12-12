@@ -55,6 +55,8 @@ export const SERVICES: Service[] = [
     name: 'Discord',
     domains: ['.discord.com'],
     needed: ['token'],
+    // The helper takes the token and uses no cookie (uplink-bridges discord/session.go): none is synced.
+    optional: [],
     signInUrl: 'https://discord.com/channels/@me',
     token: { urls: ['https://discord.com/api/*'], from: 'header' },
   },
@@ -63,6 +65,8 @@ export const SERVICES: Service[] = [
     name: 'X',
     domains: ['.x.com'],
     needed: ['auth_token', 'ct0'],
+    // What the helper names (uplink-bridges twitter/session.go). Not tried against x.com with the rest left out.
+    optional: ['twid'],
     signInUrl: 'https://x.com/messages',
   },
   {
@@ -70,6 +74,8 @@ export const SERVICES: Service[] = [
     name: 'Slack',
     domains: ['.slack.com'],
     needed: ['d', 'token'],
+    // What the helper names beside them (uplink-bridges slack/session.go). Not tried against slack.com with the rest left out.
+    optional: ['d-s', 'b'],
     signInUrl: 'https://app.slack.com/client',
     token: { urls: ['https://*.slack.com/api/*'], from: 'body' },
   },
