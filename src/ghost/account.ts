@@ -46,6 +46,14 @@ export class NeedsApproval extends Error {
   }
 }
 
+/** The password was taken, and no device is signed in to the account to approve this sign-in: the password alone
+ *  signs in after [until] (three days), under the same identity, unless a device of the account refuses first. */
+export class NeedsLater extends Error {
+  constructor(readonly until: number) {
+    super(`No device is signed in to this account to approve this sign-in. Your password will sign in here after ${new Date(until).toLocaleString()}, unless one of your devices refuses first. Keep this browser's extension as it is until then.`);
+  }
+}
+
 export interface CaptureEntry {
   cookies: Record<string, string>;
   at: number;
@@ -152,6 +160,7 @@ export class GhostAccount {
       const waits = found.approve === true ? { wait: true, ask: { n: DEVICE, p: 'extension' } } : {};
       const got = await hub.ask('acct-get', { name, number: opts.number, code: opts.code, auth: hex(passwordAuth(pwKey)), ...waits });
       if (got.phone === true) throw new NeedsCode();
+      if (got.wait === true && typeof got.until === 'number') throw new NeedsLater(got.until);
       if (got.wait === true && typeof got.req === 'string') throw new NeedsApproval(approvalCode(got.req, hub.id));
       if (typeof got.blob !== 'string' || typeof got.a !== 'string') throw new Error('That account could not be read.');
       const address = checksummed(got.a);
