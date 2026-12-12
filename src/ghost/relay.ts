@@ -94,6 +94,14 @@ export class Hub {
     if (!this.ready) {
       if (typeof m.hello === 'string') {
         try {
+          // A hub reached over TLS that does not take the sign-in bound to its host (v2) is not signed in to: the
+          // old one (v1) says nothing of where it was made, so a relay could pass it on (audit of 2026-12-11, L9;
+          // Uplink's relays all take v2 since 2026-12-11). A developer's own relay on this computer is still taken.
+          if (m.v2 !== true && !this.url.startsWith('ws://')) {
+            this.fail(new RelayError('This relay does not take the newer sign-in. Update the relay, then try again.'));
+            this.close();
+            return;
+          }
           this.sayHello(m.hello, m.v2 === true);
         } catch {
           this.fail(new RelayError('The relay could not be signed in to.'));
