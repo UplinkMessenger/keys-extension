@@ -1,14 +1,20 @@
 # Every push and pull request: the tests, the types, and the build, with the zip a release would be and its SHA-256
 # kept as an artifact. Nothing is published from here; the stores are submitted to by hand (store/SUBMIT.md).
-name: check
+name: Keys extension
 on:
   push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -25,10 +31,13 @@ jobs:
       - name: The zip and its hash
         run: |
           cd dist/chrome && zip -r -X ../../uplink-keys.zip . && cd ../..
+          unzip -t uplink-keys.zip
           sha256sum uplink-keys.zip | tee uplink-keys.zip.sha256
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: uplink-keys
+          if-no-files-found: error
+          retention-days: 14
           path: |
             uplink-keys.zip
             uplink-keys.zip.sha256
