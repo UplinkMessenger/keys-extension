@@ -1,4 +1,4 @@
-[![Uplink Keys · View the latest CI results](https://raw.githubusercontent.com/UplinkMessenger/Uplink/project-status/uplink-keys-extension.svg)](https://uplinkmessenger.com/tests/?repo=uplink-keys-extension)
+[![Uplink Keys · View the latest CI results](https://raw.githubusercontent.com/UplinkMessenger/Uplink/project-status/keys-extension.svg)](https://uplinkmessenger.com/tests/?repo=keys-extension)
 
 Sync sign-ins for connected chat accounts across your Uplink devices.
 
