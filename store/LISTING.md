@@ -2,7 +2,7 @@
 
 Everything the Developer Dashboard asks for, ready to paste. The extension name, version and icon
 come from the manifest (`src/manifest.ts`); the copy below is for the store listing and the
-"Privacy practices" tab. Keep it in step with the manifest and `site/docs/browser-extension/`.
+"Privacy practices" tab. Keep it in step with the manifest and `docs/browser-extension/` on the site (UplinkMessenger/website, `docs/pages/`).
 
 Upload artifact: a zip of `dist/chrome/`'s contents at the zip root, built from this repository for the live hub
 (`wss://satellite.im/hub`): `npm ci && npm run build && (cd dist/chrome && zip -r -X ../../store/upload.zip .)`.
